@@ -1,0 +1,26 @@
+{
+  "id": "donatello",
+  "name": {
+    "en": "Donatello",
+    "ru": "Donatello",
+    "uk": "Donatello"
+  },
+  "description": {
+    "en": "Donatello donation integration: API key authentication, real-time alerts via WebSocket, and donation polling.",
+    "ru": "Интеграция Donatello: авторизация по API ключу, уведомления через WebSocket и опрос донатов.",
+    "uk": "Інтеграція Donatello: авторизація за API ключем, сповіщення через WebSocket та опитування донатів."
+  },
+  "type": "platform.donation",
+  "version": "1.0.0",
+  "author": "RocketMan System",
+  "icon": "logo.png",
+  "permissions": [
+    "NETWORK_REQUEST",
+    "NETWORK_WEBSOCKET",
+    "WEB_END_POINTS",
+    "DASHBOARD_EVENTS",
+    "STATUS",
+    "NOTIFY"
+  ],
+  "app_version": "1.0.33"
+}
