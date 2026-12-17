@@ -1,6 +1,8 @@
 import { DonatelloApi } from './donatello-api';
 import { SOCKET_URL, RECONNECT_DELAY_MS, HANDSHAKE_TIMEOUT_MS } from './constants';
 
+import { STATUS_REASONS, type StatusReason } from './status-reason';
+
 type WsConnection = Awaited<ReturnType<(typeof network.websocket)['connect']>>;
 
 const removePrefix = (raw: string, prefix: string) =>
@@ -11,6 +13,8 @@ export class DonatelloSocketClient {
   private destroyed = false;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private onDonateSignal: (() => void) | null = null;
+  /** `true` after the Socket.IO handshake completed and until the connection drops. */
+  connected = false;
 
   setOnDonateSignal(handler: () => void) {
     this.onDonateSignal = handler;
@@ -83,6 +87,9 @@ export class DonatelloSocketClient {
         });
       });
 
+      this.connected = true;
+      status.Update({ current: 'online', message: undefined });
+
       ws.On('message', (raw: string) => {
         if (this.destroyed || this.connection !== ws) return;
 
@@ -117,7 +124,7 @@ export class DonatelloSocketClient {
 
       ws.On('close', () => {
         if (!this.destroyed && this.connection === ws) {
-          this.scheduleReconnect();
+          this.scheduleReconnect(STATUS_REASONS.closed);
         }
       });
 
@@ -125,12 +132,22 @@ export class DonatelloSocketClient {
         // will trigger close
       });
     } catch {
-      this.scheduleReconnect();
+      this.scheduleReconnect(STATUS_REASONS.connectFailed);
     }
   }
 
-  private scheduleReconnect() {
+  /**
+   * Schedules a reconnect and shows the reason in the status bar hover.
+   * @param reason Localized reason without secrets.
+   * @example this.scheduleReconnect(STATUS_REASONS.closed);
+   */
+  private scheduleReconnect(reason?: StatusReason) {
     if (this.destroyed || this.reconnectTimer) return;
+
+    this.connected = false;
+    if (reason) {
+      status.Update({ current: 'error', message: reason });
+    }
 
     this.destroyConnection(this.connection);
     this.connection = null;

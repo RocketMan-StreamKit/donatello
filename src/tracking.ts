@@ -1,6 +1,7 @@
 import { POLL_INTERVAL_MS } from './constants';
 import { DonatelloApi } from './donatello-api';
 import { notifyConnectionStatus } from './status-notify';
+import { STATUS_REASONS } from './status-reason';
 import { DonatelloSocketClient } from './socket-client';
 import { pushDonation } from './dashboard-feed';
 import { mergeDonatelloParams } from './params';
@@ -64,7 +65,7 @@ export const startDonatelloTracking = async () => {
 
   starting = true;
   stopDonatelloTracking();
-  status.Update({ current: 'connecting' });
+  status.Update({ current: 'connecting', message: undefined });
 
   try {
     DonatelloApi.setApiKey(apiKey);
@@ -72,7 +73,7 @@ export const startDonatelloTracking = async () => {
     const userId = await DonatelloApi.parseUserId();
     if (!userId) {
       console.error('[Donatello] Failed to parse userId from API key');
-      status.Update({ current: 'error' });
+      status.Update({ current: 'error', message: STATUS_REASONS.keyInvalid });
       notifyConnectionStatus('error');
       starting = false;
       return;
@@ -88,28 +89,38 @@ export const startDonatelloTracking = async () => {
 
     startPolling();
 
-    status.Update({
-      current: 'online',
-      message: { en: 'Donatello' },
-    });
-    notifyConnectionStatus('online');
+    if (socketClient.connected) {
+      status.Update({ current: 'online', message: undefined });
+      notifyConnectionStatus('online');
+    }
 
     console.log('[Donatello] Tracking started');
   } catch (error) {
     console.error('[Donatello] Tracking failed to start:', error);
-    status.Update({ current: 'error' });
     notifyConnectionStatus('error');
-    stopDonatelloTracking();
+    stopDonatelloTracking({ notify: false, keepStatus: true });
+    status.Update({ current: 'error', message: STATUS_REASONS.connectFailed });
   } finally {
     starting = false;
   }
 };
 
-export const stopDonatelloTracking = (options?: { notify?: boolean }) => {
+/**
+ * Stops Donatello tracking.
+ * @param options.notify Set `false` to skip the "disconnected" notification.
+ * @param options.keepStatus Set `true` to keep the status already set by the caller.
+ * @example stopDonatelloTracking({ notify: false, keepStatus: true });
+ */
+export const stopDonatelloTracking = (options?: {
+  notify?: boolean;
+  keepStatus?: boolean;
+}) => {
   socketClient?.stop();
   socketClient = null;
   stopPolling();
-  status.Update({ current: 'offline' });
+  if (!options?.keepStatus) {
+    status.Update({ current: 'offline', message: undefined });
+  }
   if (options?.notify !== false) {
     notifyConnectionStatus('offline');
   }
