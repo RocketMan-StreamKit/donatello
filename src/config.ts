@@ -1,9 +1,10 @@
 import { API_KEY_URL } from './constants';
 import { DonatelloApi } from './donatello-api';
+import { STATUS_REASONS } from './status-reason';
 import { startDonatelloTracking, stopDonatelloTracking } from './tracking';
 
 export const RegenerateConfig = () => {
-  api.config.getParams().then(async (params) => {
+  api.config.getParams().then(async params => {
     const api_key = (params.api_key as string)?.trim() || '';
     const userId = (params.user_id as string) || '';
     const isConnected = !!(api_key && userId);
@@ -12,9 +13,18 @@ export const RegenerateConfig = () => {
       DonatelloApi.setApiKey(api_key);
       if (isConnected) {
         void startDonatelloTracking();
+      } else {
+        status.Update({
+          current: 'offline',
+          message: STATUS_REASONS.notConnected,
+        });
       }
     } else {
-      stopDonatelloTracking();
+      stopDonatelloTracking({ keepStatus: true });
+      status.Update({
+        current: 'offline',
+        message: STATUS_REASONS.notConfigured,
+      });
     }
 
     const fields: Parameters<typeof GenerateConfig>[0] = [];
@@ -73,7 +83,7 @@ export const RegenerateConfig = () => {
       editor: {
         label: isConnected
           ? { en: 'Reconnect', ru: 'Переподключиться', uk: 'Перепідключитися' }
-          : { en: 'Connect', ru: 'Подключиться', uk: "Підключитися" },
+          : { en: 'Connect', ru: 'Подключиться', uk: 'Підключитися' },
       },
     });
 
@@ -101,9 +111,13 @@ events.On('donatelloOpenApiKeyUrl', () => {
 
 events.On('donatelloConnect', () => {
   stopDonatelloTracking();
-  api.config.getParams().then(async (params) => {
+  api.config.getParams().then(async params => {
     const api_key = (params.api_key as string)?.trim();
     if (!api_key) {
+      status.Update({
+        current: 'offline',
+        message: STATUS_REASONS.notConfigured,
+      });
       notify.Send({
         id: 'donatello_no_key',
         type: 'info',
@@ -120,6 +134,7 @@ events.On('donatelloConnect', () => {
     DonatelloApi.setApiKey(api_key);
     const userId = await DonatelloApi.parseUserId();
     if (!userId) {
+      status.Update({ current: 'error', message: STATUS_REASONS.keyInvalid });
       notify.Send({
         id: 'donatello_invalid_key',
         type: 'error',

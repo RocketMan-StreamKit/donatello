@@ -24,4 +24,16 @@ export const STATUS_REASONS = {
     ru: 'Соединение с Donatello закрыто. Переподключение',
     uk: "З'єднання з Donatello закрито. Перепідключення",
   },
+  /** API key is not set. */
+  notConfigured: {
+    en: 'Not authorized. Enter the API key in the addon settings',
+    ru: 'Не авторизован. Укажите API-ключ в настройках аддона',
+    uk: 'Не авторизовано. Вкажіть API-ключ у налаштуваннях аддона',
+  },
+  /** API key is saved, but the account was never connected. */
+  notConnected: {
+    en: 'Not connected. Press "Connect" in the addon settings',
+    ru: 'Не подключено. Нажмите «Подключиться» в настройках аддона',
+    uk: 'Не підключено. Натисніть «Підключитися» в налаштуваннях аддона',
+  },
 } satisfies Record<string, StatusReason>;
